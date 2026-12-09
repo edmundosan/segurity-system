@@ -21,6 +21,7 @@
         <a class="nav-item" href="#alerts"><span class="nav-icon">⌁</span> Alertas <span class="nav-count alert-count">7</span></a>
         <a class="nav-item" href="#assets"><span class="nav-icon">▦</span> Activos</a>
         <a class="nav-item" href="#agentActivity"><span class="nav-icon">◉</span> Control de agentes</a>
+        <a class="nav-item" href="#aegisOrchestration"><span class="nav-icon">◇</span> Orquestación AEGIS</a>
         <a class="nav-item" href="#threats"><span class="nav-icon">◌</span> Inteligencia</a>
         <p class="nav-label">Administración</p>
         <a class="nav-item" href="#policies"><span class="nav-icon">⊙</span> Políticas</a>
@@ -77,6 +78,30 @@
         <div id="agentThreatGrid" class="agent-threat-grid"></div>
       </section>
 
+      <section class="panel aegis-panel" id="aegisOrchestration">
+        <div class="panel-heading">
+          <div><h2>Orquestación AEGIS</h2><p>Ciclo defensivo coordinado por rol, prioridad y puerta de aprobación</p></div>
+          <span class="live-pill"><i></i> Agentes activos</span>
+        </div>
+        <div class="aegis-layout">
+          <div class="aegis-card aegis-team">
+            <h3>Equipo especializado</h3>
+            <div id="aegisAgentGrid" class="aegis-agent-grid"></div>
+          </div>
+          <div class="aegis-card aegis-workflow">
+            <div class="aegis-card-heading">
+              <h3>Trabajo coordinado</h3>
+              <button class="outline-button" id="runAegisCycle">Ejecutar ciclo seguro</button>
+            </div>
+            <div id="aegisTaskList" class="aegis-task-list"></div>
+          </div>
+          <div class="aegis-card aegis-audit">
+            <h3>Log de auditoría</h3>
+            <div id="aegisAuditList" class="aegis-audit-list" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
       <section class="panel reports-panel" id="reports">
         <div class="panel-heading"><div><h2>Informes diarios</h2><p>Descargas separadas por área operativa</p></div><span class="report-date">08 OCT 2024 · DEMO</span></div>
         <div class="report-grid">
@@ -102,7 +127,7 @@
           <article class="counter-card teal-card">
             <span class="counter-tag">Phishing</span>
             <h3>Suplantación de credenciales</h3>
-            <p><strong>Metodo de contrarresto:</strong> revoke sesiones sospechosas, reforzar MFA y entrenar a usuarios para validar mensajes de acceso.</p>
+            <p><strong>Metodo de contrarresto:</strong> revocar sesiones sospechosas, reforzar MFA y entrenar a usuarios para validar mensajes de acceso.</p>
           </article>
         </div>
       </section>

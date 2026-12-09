@@ -24,4 +24,9 @@ El respaldo de la aplicación está en `backups/` y se puede regenerar con:
 - Priorizacion de incidentes por severidad.
 - Indicadores de controles de endpoint, copias de seguridad e identidad.
 - Acciones simuladas de exportacion, revision y filtrado.
+- Orquestacion AEGIS local con agentes de codigo, revision, AppSec,
+  infraestructura, incidentes y documentacion.
+- Log de auditoría en interfaz y puerta de aprobación humana para decisiones
+  críticas. Las aprobaciones de la demo no ejecutan fusion, despliegue ni
+  cambios sobre sistemas externos.
 - Modelo preparado para conectar posteriormente un SIEM, EDR, gateway de correo y proveedor de identidad.

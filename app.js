@@ -99,6 +99,27 @@ const socAlerts = [
   { label: 'Política MFA aplicada a 18 sesiones', severity: 'ok', time: 'Hace 9 min' }
 ];
 
+const aegisAgents = [
+  { name: 'Agente de Código', role: 'Desarrollo', status: 'Disponible', task: 'Implementación en rama', tone: 'blue' },
+  { name: 'Agente Revisor', role: 'Revisión', status: 'Activo', task: 'Lógica, pruebas y seguridad', tone: 'teal' },
+  { name: 'Agente AppSec', role: 'SAST / SCA', status: 'Activo', task: 'Escaneo de código y secretos', tone: 'red' },
+  { name: 'Agente Infraestructura', role: 'CI/CD e IaC', status: 'Disponible', task: 'Contenedores y políticas', tone: 'violet' },
+  { name: 'Agente de Incidentes', role: 'SOC', status: 'Monitorizando', task: 'Clasificación y contención', tone: 'amber' },
+  { name: 'Agente de Documentación', role: 'Gobernanza', status: 'Disponible', task: 'Runbooks y modelo de amenazas', tone: 'green' }
+];
+
+const aegisTasks = [
+  { id: 'AEG-101', title: 'Verificar controles de secretos y dependencias', agent: 'Agente AppSec', priority: 'Alta', state: 'Pendiente', gate: 'Ninguna' },
+  { id: 'AEG-102', title: 'Preparar corrección defensiva en rama aislada', agent: 'Agente de Código', priority: 'Media', state: 'Pendiente', gate: 'Ninguna' },
+  { id: 'AEG-103', title: 'Validar revisión, pruebas y plan de rollback', agent: 'Agente Revisor', priority: 'Alta', state: 'Pendiente', gate: 'Revisión humana' },
+  { id: 'AEG-104', title: 'Actualizar runbook y registro de auditoría', agent: 'Agente de Documentación', priority: 'Baja', state: 'Pendiente', gate: 'Ninguna' }
+];
+
+const aegisAudit = [
+  { time: '19:07', agent: 'AEGIS', action: 'Ciclo defensivo preparado', result: 'Sin cambios reales', tone: 'ok' },
+  { time: '19:06', agent: 'Agente AppSec', action: 'Datos de demostración cargados', result: 'Sin secretos detectados', tone: 'ok' }
+];
+
 let activeDepartmentFilter = 'Todos';
 let activeAgentView = 'ingresos';
 
@@ -323,6 +344,72 @@ function renderSocAlerts() {
   `).join('');
 }
 
+function renderAegisAgents() {
+  const grid = document.querySelector('#aegisAgentGrid');
+  if (!grid) return;
+
+  grid.innerHTML = aegisAgents.map((agent) => `
+    <article class="aegis-agent-card ${agent.tone}">
+      <div class="aegis-agent-top">
+        <span class="aegis-agent-icon">${agent.name.slice(-9, -8) || 'A'}</span>
+        <span class="aegis-agent-state"><i></i>${agent.status}</span>
+      </div>
+      <strong>${agent.name}</strong>
+      <small>${agent.role}</small>
+      <p>${agent.task}</p>
+    </article>
+  `).join('');
+}
+
+function renderAegisTasks() {
+  const list = document.querySelector('#aegisTaskList');
+  if (!list) return;
+
+  list.innerHTML = aegisTasks.map((task) => `
+    <div class="aegis-task-row">
+      <div>
+        <span class="aegis-task-id">${task.id}</span>
+        <strong>${task.title}</strong>
+        <small>${task.agent} · Prioridad ${task.priority}</small>
+      </div>
+      <div class="aegis-task-meta">
+        <span class="aegis-task-state ${task.state === 'Aprobado' || task.state === 'Completado' ? 'done' : task.state === 'Aprobación humana' ? 'approval' : ''}">${task.state}</span>
+        ${task.gate !== 'Ninguna' && task.state !== 'Aprobado'
+          ? `<button class="aegis-approval-button" data-task-id="${task.id}">Solicitar aprobación</button>`
+          : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAegisAudit() {
+  const list = document.querySelector('#aegisAuditList');
+  if (!list) return;
+
+  list.innerHTML = aegisAudit.slice(0, 8).map((entry) => `
+    <div class="aegis-audit-row">
+      <time>${entry.time}</time>
+      <div>
+        <strong>${entry.agent}</strong>
+        <span>${entry.action}</span>
+        <small class="${entry.tone}">${entry.result}</small>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addAegisAudit(agent, action, result, tone = 'ok') {
+  const now = new Date();
+  aegisAudit.unshift({
+    time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+    agent,
+    action,
+    result,
+    tone
+  });
+  renderAegisAudit();
+}
+
 function updateLiveMetrics() {
   const accessTotal = document.querySelector('#liveAccessTotal');
   const patchTotal = document.querySelector('#livePatchTotal');
@@ -351,7 +438,8 @@ function updateLiveMetrics() {
 
   const randomNetwork = networkUsage[Math.floor(Math.random() * networkUsage.length)];
   randomNetwork.traffic = `${(Math.random() * 700 + 120).toFixed(0)} MB/s`;
-  randomNetwork.risk = randomNetwork.traffic.includes('600') ? 'Elevado' : (Math.random() > 0.7 ? 'Bajo' : 'Estable');
+  const networkTraffic = Number(randomNetwork.traffic.split(' ')[0]);
+  randomNetwork.risk = networkTraffic >= 600 ? 'Elevado' : (networkTraffic <= 300 ? 'Bajo' : 'Estable');
   renderNetworkUsage();
 
   const randomTelemetry = agentTelemetry[Math.floor(Math.random() * agentTelemetry.length)];
@@ -463,6 +551,35 @@ document.querySelectorAll('.agent-tab').forEach((tab) => {
   });
 });
 
+document.querySelector('#runAegisCycle')?.addEventListener('click', () => {
+  aegisTasks[0].state = 'Completado';
+  aegisTasks[1].state = 'Completado';
+  aegisTasks[2].state = 'Aprobación humana';
+  aegisTasks[3].state = 'Completado';
+  renderAegisTasks();
+  addAegisAudit('AEGIS', 'Ciclo defensivo ejecutado', 'Sin cambios críticos ni despliegues');
+  showToast('Ciclo seguro completado; queda una decisión humana');
+});
+
+document.querySelector('#aegisTaskList')?.addEventListener('click', (event) => {
+  const button = event.target.closest('.aegis-approval-button');
+  if (!button) return;
+
+  const task = aegisTasks.find((entry) => entry.id === button.dataset.taskId);
+  if (!task) return;
+  const approved = window.confirm(`Aprobación humana explícita\n\n¿Autorizar "${task.title}"?\nEsta acción solo registra la aprobación en la demo; no fusiona ni despliega cambios.`);
+  if (!approved) {
+    addAegisAudit('Humano', `Aprobación cancelada: ${task.id}`, 'Estado conservado sin cambios', 'warning');
+    showToast('Aprobación cancelada');
+    return;
+  }
+
+  task.state = 'Aprobado';
+  renderAegisTasks();
+  addAegisAudit('Humano', `Aprobación registrada: ${task.id}`, 'Acción crítica pendiente de autorización técnica');
+  showToast('Aprobación humana registrada en auditoría');
+});
+
 document.addEventListener('click', (event) => {
   const denyButton = event.target.closest('.deny-access');
   if (denyButton) {
@@ -499,4 +616,7 @@ renderAccessAudit();
 renderSecurityEvents();
 renderAccessHistory();
 renderSocAlerts();
+renderAegisAgents();
+renderAegisTasks();
+renderAegisAudit();
 setInterval(updateLiveMetrics, 3500);
