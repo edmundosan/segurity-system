@@ -32,6 +32,19 @@
     <main class="main-content" id="overview">
       <header class="topbar"><div class="breadcrumbs">Seguridad <span>/</span> <strong>Resumen</strong></div><div class="top-actions"><span class="last-sync"><i></i> Actualizado hace 2 min</span><button class="icon-button" aria-label="Notificaciones">♧<b></b></button><button class="avatar mini">ES</button></div></header>
       <section class="page-heading"><div><p class="eyebrow">REAL</p><h1>Buenos días, Edmundo <span>✦</span></h1><p class="lede">Aquí tienes el estado de seguridad de tu organización.</p></div><button class="primary-button" id="exportButton">⇩ <span>Descargar informe diario</span></button></section>
+      <section class="welcome-briefing" id="welcomeBriefing" aria-labelledby="welcomeBriefingTitle">
+        <div class="welcome-briefing-heading">
+          <div>
+            <p class="eyebrow">INFORME DE INGRESO · AEGIS</p>
+            <h2 id="welcomeBriefingTitle">Bienvenido, Edmundo</h2>
+            <p id="welcomeBriefingGreeting" class="welcome-greeting"></p>
+          </div>
+          <button type="button" class="welcome-dismiss" id="dismissWelcomeBriefing" aria-label="Cerrar bienvenida">×</button>
+        </div>
+        <ul class="welcome-briefing-details" id="welcomeBriefingDetails"></ul>
+        <p class="welcome-data-notice">Este resumen usa los datos de demostración disponibles en el panel; no es telemetría en vivo.</p>
+        <button type="button" class="welcome-listen-button" id="playWelcomeBriefing">▶ Escuchar resumen</button>
+      </section>
       <section class="metric-grid" aria-label="Métricas de seguridad">
         <article class="metric-card good"><div class="metric-top"><span class="metric-label">Postura de seguridad</span><span class="metric-symbol">↗</span></div><div class="metric-value">87<span>/100</span></div><div class="metric-foot"><span class="trend up">↗ 4.8%</span><span>vs. mes anterior</span><div class="sparkline green">▁▂▃▂▄▅▆▆▇</div></div></article>
         <article class="metric-card"><div class="metric-top"><span class="metric-label">Dispositivos protegidos</span><span class="metric-symbol">⌘</span></div><div class="metric-value">142<span>/148</span></div><div class="metric-foot"><span class="trend up">↗ 2.1%</span><span>vs. mes anterior</span><div class="sparkline blue">▆▆▇▆▇▇▇▇▇</div></div></article>

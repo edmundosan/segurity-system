@@ -30,6 +30,8 @@ El respaldo de la aplicación está en `backups/` y se puede regenerar con:
   hablada usando las APIs Web Speech del navegador. La escucha solo comienza
   tras pulsar el botón del micrófono; compatibilidad, permisos y posible
   procesamiento por el proveedor del navegador varían según el navegador.
+- Bienvenida al abrir el panel con un resumen de alertas, telemetría, accesos,
+  actualizaciones y red; puede leerse en voz alta si el navegador lo permite.
 - Log de auditoría en interfaz y puerta de aprobación humana para decisiones
   críticas. Las aprobaciones de la demo no ejecutan fusion, despliegue ni
   cambios sobre sistemas externos.

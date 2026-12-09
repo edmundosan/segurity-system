@@ -514,8 +514,72 @@ function speakAssistant(message) {
   utterance.onerror = () => {
     voiceStatus.textContent = 'No se pudo reproducir la voz';
     voiceStopButton.disabled = true;
+    voiceTranscript.textContent = 'El navegador no permitió reproducir el audio. Puedes intentarlo de nuevo con «Escuchar resumen».';
   };
   window.speechSynthesis.speak(utterance);
+}
+
+function renderWelcomeBriefing() {
+  const greeting = document.querySelector('#welcomeBriefingGreeting');
+  const detailsList = document.querySelector('#welcomeBriefingDetails');
+  if (!greeting || !detailsList) return null;
+
+  const hour = new Date().getHours();
+  const salutation = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
+  greeting.textContent = `${salutation}, Edmundo. Aquí tienes lo registrado antes de abrir esta sesión y el estado actual del panel.`;
+
+  const metrics = Array.from(document.querySelectorAll('.metric-card')).map((card) => ({
+    label: card.querySelector('.metric-label')?.textContent.trim(),
+    value: card.querySelector('.metric-value')?.textContent.trim().replace(/\s+/g, ' ')
+  })).filter((metric) => metric.label && metric.value);
+  const statusSummary = metrics.map((metric) => `${metric.label}: ${metric.value}`).join('; ');
+  const openAlerts = metrics.find((metric) => metric.label === 'Alertas abiertas')?.value || 'sin dato';
+  const socCounts = {
+    critical: socAlerts.filter((alert) => alert.severity === 'critical').length,
+    warning: socAlerts.filter((alert) => alert.severity === 'warning').length,
+    informational: socAlerts.filter((alert) => alert.severity === 'ok').length
+  };
+  const notableThreats = agentTelemetry
+    .map((telemetry, index) => ({ ...telemetry, agent: agentActivity[index]?.name || 'Agente' }))
+    .filter((telemetry) => telemetry.severity !== 'Bajo');
+  const blockedAccess = accessHistory.filter((entry) => entry.status === 'Bloqueado');
+  const allowedAccess = accessHistory.filter((entry) => entry.status === 'Permitido');
+  const pendingPatches = patchBalance.filter((patch) => patch.status === 'Pendiente');
+  const elevatedNetworks = networkUsage.filter((network) => network.risk === 'Elevado');
+
+  const recentEvents = socAlerts.map((alert) => `${alert.label} (${alert.time})`).join('; ');
+  const threatSummary = notableThreats.length
+    ? notableThreats.map((item) => `${item.agent}: ${item.threat}, severidad ${item.severity}, ${item.lastDetected}`).join('; ')
+    : 'No hay amenazas relevantes registradas por agente.';
+  const accessSummary = `${allowedAccess.length} accesos permitidos y ${blockedAccess.length} bloqueados en el historial disponible${blockedAccess.length ? `; el más reciente corresponde a ${blockedAccess[0].user}: ${blockedAccess[0].action}` : ''}.`;
+  const patchSummary = pendingPatches.length
+    ? `${pendingPatches.length} componentes pendientes: ${pendingPatches.map((patch) => `${patch.name} (${patch.completion}%)`).join(', ')}.`
+    : 'No hay componentes pendientes de actualización.';
+  const networkSummary = elevatedNetworks.length
+    ? `Riesgo elevado en ${elevatedNetworks.map((network) => `${network.name}, ${network.traffic}`).join('; ')}.`
+    : 'No se muestran segmentos de red con riesgo elevado.';
+
+  const details = [
+    { label: 'Estado general', value: statusSummary },
+    { label: 'Alertas previas', value: `${openAlerts} alertas abiertas en el resumen; el feed SOC muestra ${socAlerts.length} registros recientes (${socCounts.critical} críticas, ${socCounts.warning} advertencias y ${socCounts.informational} informativas): ${recentEvents}.` },
+    { label: 'Telemetría de agentes', value: threatSummary },
+    { label: 'Accesos', value: accessSummary },
+    { label: 'Actualizaciones', value: patchSummary },
+    { label: 'Red', value: networkSummary }
+  ];
+
+  detailsList.replaceChildren(...details.map(({ label, value }) => {
+    const item = document.createElement('li');
+    const heading = document.createElement('strong');
+    heading.textContent = `${label}:`;
+    item.append(heading, ` ${value}`);
+    return item;
+  }));
+
+  const spokenDetails = details.map(({ label, value }) => `${label}. ${value}`).join(' ');
+  return {
+    speech: `Bienvenido, Edmundo. ${salutation}. Te resumo lo ocurrido antes de tu ingreso y el estado actual. ${spokenDetails} Estos son datos de demostración, no telemetría en vivo.`
+  };
 }
 
 function handleVoiceCommand(command) {
@@ -640,6 +704,24 @@ if (voiceListenButton && voiceStatus && voiceTranscript && voiceSpeakToggle && v
     voiceStopButton.disabled = true;
   });
 }
+
+const welcomeBriefing = renderWelcomeBriefing();
+const playWelcomeBriefing = document.querySelector('#playWelcomeBriefing');
+if (playWelcomeBriefing && !speechOutputSupported) {
+  playWelcomeBriefing.disabled = true;
+  playWelcomeBriefing.textContent = 'Audio no compatible';
+}
+playWelcomeBriefing?.addEventListener('click', () => {
+  if (!welcomeBriefing) return;
+  if (!voiceOutputEnabled) {
+    voiceTranscript.textContent = 'Activa la voz en el control de AEGIS para escuchar el resumen.';
+    return;
+  }
+  speakAssistant(welcomeBriefing.speech);
+});
+document.querySelector('#dismissWelcomeBriefing')?.addEventListener('click', () => {
+  document.querySelector('#welcomeBriefing').hidden = true;
+});
 
 document.querySelector('#exportButton').addEventListener('click', () => {
   downloadReport('diario');
@@ -773,4 +855,7 @@ renderSocAlerts();
 renderAegisAgents();
 renderAegisTasks();
 renderAegisAudit();
+if (welcomeBriefing && speechOutputSupported && voiceOutputEnabled) {
+  setTimeout(() => speakAssistant(welcomeBriefing.speech), 700);
+}
 setInterval(updateLiveMetrics, 3500);
