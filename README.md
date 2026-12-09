@@ -24,4 +24,15 @@ El respaldo de la aplicación está en `backups/` y se puede regenerar con:
 - Priorizacion de incidentes por severidad.
 - Indicadores de controles de endpoint, copias de seguridad e identidad.
 - Acciones simuladas de exportacion, revision y filtrado.
+- Orquestacion AEGIS local con agentes de codigo, revision, AppSec,
+  infraestructura, incidentes y documentacion.
+- Asistente de voz en español con comandos de navegación/consulta y respuesta
+  hablada usando las APIs Web Speech del navegador. La escucha solo comienza
+  tras pulsar el botón del micrófono; compatibilidad, permisos y posible
+  procesamiento por el proveedor del navegador varían según el navegador.
+- Bienvenida al abrir el panel con un resumen de alertas, telemetría, accesos,
+  actualizaciones y red; puede leerse en voz alta si el navegador lo permite.
+- Log de auditoría en interfaz y puerta de aprobación humana para decisiones
+  críticas. Las aprobaciones de la demo no ejecutan fusion, despliegue ni
+  cambios sobre sistemas externos.
 - Modelo preparado para conectar posteriormente un SIEM, EDR, gateway de correo y proveedor de identidad.

@@ -99,6 +99,27 @@ const socAlerts = [
   { label: 'Política MFA aplicada a 18 sesiones', severity: 'ok', time: 'Hace 9 min' }
 ];
 
+const aegisAgents = [
+  { name: 'Agente de Código', role: 'Desarrollo', status: 'Disponible', task: 'Implementación en rama', tone: 'blue' },
+  { name: 'Agente Revisor', role: 'Revisión', status: 'Activo', task: 'Lógica, pruebas y seguridad', tone: 'teal' },
+  { name: 'Agente AppSec', role: 'SAST / SCA', status: 'Activo', task: 'Escaneo de código y secretos', tone: 'red' },
+  { name: 'Agente Infraestructura', role: 'CI/CD e IaC', status: 'Disponible', task: 'Contenedores y políticas', tone: 'violet' },
+  { name: 'Agente de Incidentes', role: 'SOC', status: 'Monitorizando', task: 'Clasificación y contención', tone: 'amber' },
+  { name: 'Agente de Documentación', role: 'Gobernanza', status: 'Disponible', task: 'Runbooks y modelo de amenazas', tone: 'green' }
+];
+
+const aegisTasks = [
+  { id: 'AEG-101', title: 'Verificar controles de secretos y dependencias', agent: 'Agente AppSec', priority: 'Alta', state: 'Pendiente', gate: 'Ninguna' },
+  { id: 'AEG-102', title: 'Preparar corrección defensiva en rama aislada', agent: 'Agente de Código', priority: 'Media', state: 'Pendiente', gate: 'Ninguna' },
+  { id: 'AEG-103', title: 'Validar revisión, pruebas y plan de rollback', agent: 'Agente Revisor', priority: 'Alta', state: 'Pendiente', gate: 'Revisión humana' },
+  { id: 'AEG-104', title: 'Actualizar runbook y registro de auditoría', agent: 'Agente de Documentación', priority: 'Baja', state: 'Pendiente', gate: 'Ninguna' }
+];
+
+const aegisAudit = [
+  { time: '19:07', agent: 'AEGIS', action: 'Ciclo defensivo preparado', result: 'Sin cambios reales', tone: 'ok' },
+  { time: '19:06', agent: 'Agente AppSec', action: 'Datos de demostración cargados', result: 'Sin secretos detectados', tone: 'ok' }
+];
+
 let activeDepartmentFilter = 'Todos';
 let activeAgentView = 'ingresos';
 
@@ -323,6 +344,72 @@ function renderSocAlerts() {
   `).join('');
 }
 
+function renderAegisAgents() {
+  const grid = document.querySelector('#aegisAgentGrid');
+  if (!grid) return;
+
+  grid.innerHTML = aegisAgents.map((agent) => `
+    <article class="aegis-agent-card ${agent.tone}">
+      <div class="aegis-agent-top">
+        <span class="aegis-agent-icon">${agent.name.slice(-9, -8) || 'A'}</span>
+        <span class="aegis-agent-state"><i></i>${agent.status}</span>
+      </div>
+      <strong>${agent.name}</strong>
+      <small>${agent.role}</small>
+      <p>${agent.task}</p>
+    </article>
+  `).join('');
+}
+
+function renderAegisTasks() {
+  const list = document.querySelector('#aegisTaskList');
+  if (!list) return;
+
+  list.innerHTML = aegisTasks.map((task) => `
+    <div class="aegis-task-row">
+      <div>
+        <span class="aegis-task-id">${task.id}</span>
+        <strong>${task.title}</strong>
+        <small>${task.agent} · Prioridad ${task.priority}</small>
+      </div>
+      <div class="aegis-task-meta">
+        <span class="aegis-task-state ${task.state === 'Aprobado' || task.state === 'Completado' ? 'done' : task.state === 'Aprobación humana' ? 'approval' : ''}">${task.state}</span>
+        ${task.gate !== 'Ninguna' && task.state !== 'Aprobado'
+          ? `<button class="aegis-approval-button" data-task-id="${task.id}">Solicitar aprobación</button>`
+          : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAegisAudit() {
+  const list = document.querySelector('#aegisAuditList');
+  if (!list) return;
+
+  list.innerHTML = aegisAudit.slice(0, 8).map((entry) => `
+    <div class="aegis-audit-row">
+      <time>${entry.time}</time>
+      <div>
+        <strong>${entry.agent}</strong>
+        <span>${entry.action}</span>
+        <small class="${entry.tone}">${entry.result}</small>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addAegisAudit(agent, action, result, tone = 'ok') {
+  const now = new Date();
+  aegisAudit.unshift({
+    time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+    agent,
+    action,
+    result,
+    tone
+  });
+  renderAegisAudit();
+}
+
 function updateLiveMetrics() {
   const accessTotal = document.querySelector('#liveAccessTotal');
   const patchTotal = document.querySelector('#livePatchTotal');
@@ -351,7 +438,8 @@ function updateLiveMetrics() {
 
   const randomNetwork = networkUsage[Math.floor(Math.random() * networkUsage.length)];
   randomNetwork.traffic = `${(Math.random() * 700 + 120).toFixed(0)} MB/s`;
-  randomNetwork.risk = randomNetwork.traffic.includes('600') ? 'Elevado' : (Math.random() > 0.7 ? 'Bajo' : 'Estable');
+  const networkTraffic = Number(randomNetwork.traffic.split(' ')[0]);
+  randomNetwork.risk = networkTraffic >= 600 ? 'Elevado' : (networkTraffic <= 300 ? 'Bajo' : 'Estable');
   renderNetworkUsage();
 
   const randomTelemetry = agentTelemetry[Math.floor(Math.random() * agentTelemetry.length)];
@@ -398,6 +486,242 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
 }
+
+const voiceListenButton = document.querySelector('#voiceListenButton');
+const voiceSpeakToggle = document.querySelector('#voiceSpeakToggle');
+const voiceStopButton = document.querySelector('#voiceStopButton');
+const voiceStatus = document.querySelector('#voiceStatus');
+const voiceTranscript = document.querySelector('#voiceTranscript');
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const speechOutputSupported = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+let voiceRecognition;
+let voiceOutputEnabled = true;
+
+function speakAssistant(message) {
+  if (!voiceOutputEnabled || !speechOutputSupported) return;
+
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(message);
+  utterance.lang = 'es-ES';
+  utterance.onstart = () => {
+    voiceStatus.textContent = 'Hablando';
+    voiceStopButton.disabled = false;
+  };
+  utterance.onend = () => {
+    voiceStatus.textContent = 'Listo';
+    voiceStopButton.disabled = true;
+  };
+  utterance.onerror = () => {
+    voiceStatus.textContent = 'No se pudo reproducir la voz';
+    voiceStopButton.disabled = true;
+    voiceTranscript.textContent = 'El navegador no permitió reproducir el audio. Puedes intentarlo de nuevo con «Escuchar resumen».';
+  };
+  window.speechSynthesis.speak(utterance);
+}
+
+function renderWelcomeBriefing() {
+  const greeting = document.querySelector('#welcomeBriefingGreeting');
+  const detailsList = document.querySelector('#welcomeBriefingDetails');
+  if (!greeting || !detailsList) return null;
+
+  const hour = new Date().getHours();
+  const salutation = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
+  greeting.textContent = `${salutation}, Edmundo. Aquí tienes lo registrado antes de abrir esta sesión y el estado actual del panel.`;
+
+  const metrics = Array.from(document.querySelectorAll('.metric-card')).map((card) => ({
+    label: card.querySelector('.metric-label')?.textContent.trim(),
+    value: card.querySelector('.metric-value')?.textContent.trim().replace(/\s+/g, ' ')
+  })).filter((metric) => metric.label && metric.value);
+  const statusSummary = metrics.map((metric) => `${metric.label}: ${metric.value}`).join('; ');
+  const openAlerts = metrics.find((metric) => metric.label === 'Alertas abiertas')?.value || 'sin dato';
+  const socCounts = {
+    critical: socAlerts.filter((alert) => alert.severity === 'critical').length,
+    warning: socAlerts.filter((alert) => alert.severity === 'warning').length,
+    informational: socAlerts.filter((alert) => alert.severity === 'ok').length
+  };
+  const notableThreats = agentTelemetry
+    .map((telemetry, index) => ({ ...telemetry, agent: agentActivity[index]?.name || 'Agente' }))
+    .filter((telemetry) => telemetry.severity !== 'Bajo');
+  const blockedAccess = accessHistory.filter((entry) => entry.status === 'Bloqueado');
+  const allowedAccess = accessHistory.filter((entry) => entry.status === 'Permitido');
+  const pendingPatches = patchBalance.filter((patch) => patch.status === 'Pendiente');
+  const elevatedNetworks = networkUsage.filter((network) => network.risk === 'Elevado');
+
+  const recentEvents = socAlerts.map((alert) => `${alert.label} (${alert.time})`).join('; ');
+  const threatSummary = notableThreats.length
+    ? notableThreats.map((item) => `${item.agent}: ${item.threat}, severidad ${item.severity}, ${item.lastDetected}`).join('; ')
+    : 'No hay amenazas relevantes registradas por agente.';
+  const accessSummary = `${allowedAccess.length} accesos permitidos y ${blockedAccess.length} bloqueados en el historial disponible${blockedAccess.length ? `; el más reciente corresponde a ${blockedAccess[0].user}: ${blockedAccess[0].action}` : ''}.`;
+  const patchSummary = pendingPatches.length
+    ? `${pendingPatches.length} componentes pendientes: ${pendingPatches.map((patch) => `${patch.name} (${patch.completion}%)`).join(', ')}.`
+    : 'No hay componentes pendientes de actualización.';
+  const networkSummary = elevatedNetworks.length
+    ? `Riesgo elevado en ${elevatedNetworks.map((network) => `${network.name}, ${network.traffic}`).join('; ')}.`
+    : 'No se muestran segmentos de red con riesgo elevado.';
+
+  const details = [
+    { label: 'Estado general', value: statusSummary },
+    { label: 'Alertas previas', value: `${openAlerts} alertas abiertas en el resumen; el feed SOC muestra ${socAlerts.length} registros recientes (${socCounts.critical} críticas, ${socCounts.warning} advertencias y ${socCounts.informational} informativas): ${recentEvents}.` },
+    { label: 'Telemetría de agentes', value: threatSummary },
+    { label: 'Accesos', value: accessSummary },
+    { label: 'Actualizaciones', value: patchSummary },
+    { label: 'Red', value: networkSummary }
+  ];
+
+  detailsList.replaceChildren(...details.map(({ label, value }) => {
+    const item = document.createElement('li');
+    const heading = document.createElement('strong');
+    heading.textContent = `${label}:`;
+    item.append(heading, ` ${value}`);
+    return item;
+  }));
+
+  const spokenDetails = details.map(({ label, value }) => `${label}. ${value}`).join(' ');
+  return {
+    speech: `Bienvenido, Edmundo. ${salutation}. Te resumo lo ocurrido antes de tu ingreso y el estado actual. ${spokenDetails} Estos son datos de demostración, no telemetría en vivo.`
+  };
+}
+
+function handleVoiceCommand(command) {
+  const normalized = command
+    .toLocaleLowerCase('es')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+
+  if (/\b(detener audio|detener voz|silencio|callate)\b/.test(normalized)) {
+    window.speechSynthesis?.cancel();
+    voiceStatus.textContent = 'Audio detenido';
+    voiceStopButton.disabled = true;
+    return;
+  }
+
+  if (/\b(ayuda|comandos)\b/.test(normalized)) {
+    speakAssistant('Puedes decir: resumen, ver alertas, ver activos, ver incidentes o abrir AEGIS.');
+    return;
+  }
+
+  if (/\b(resumen|estado general)\b/.test(normalized)) {
+    document.querySelector('#overview').scrollIntoView({ behavior: 'smooth' });
+    speakAssistant('Resumen de demostración: postura de seguridad 87 sobre 100, 142 de 148 dispositivos protegidos, 7 alertas abiertas y tiempo medio de respuesta de 18 minutos.');
+    return;
+  }
+
+  if (/\b(alertas|amenazas)\b/.test(normalized)) {
+    document.querySelector('#alerts').scrollIntoView({ behavior: 'smooth' });
+    speakAssistant('Hay 7 alertas abiertas en los datos de demostración. La sección de amenazas muestra 2 eventos críticos y 5 altos.');
+    return;
+  }
+
+  if (/\b(activos|dispositivos)\b/.test(normalized)) {
+    document.querySelector('#assets').scrollIntoView({ behavior: 'smooth' });
+    speakAssistant('Abriendo activos y cumplimiento. Los valores visibles son datos de demostración.');
+    return;
+  }
+
+  if (/\b(incidentes|incidente)\b/.test(normalized)) {
+    document.querySelector('#threats').scrollIntoView({ behavior: 'smooth' });
+    speakAssistant('Abriendo los incidentes recientes de la demostración.');
+    return;
+  }
+
+  if (/\b(aegis|orquestacion|agentes)\b/.test(normalized)) {
+    document.querySelector('#aegisOrchestration').scrollIntoView({ behavior: 'smooth' });
+    speakAssistant('Abriendo la orquestación AEGIS. Las acciones de esta vista son demostrativas y no ejecutan cambios externos.');
+    return;
+  }
+
+  speakAssistant('No reconocí ese comando. Di ayuda para escuchar los comandos disponibles.');
+}
+
+if (voiceListenButton && voiceStatus && voiceTranscript && voiceSpeakToggle && voiceStopButton) {
+  if (!speechOutputSupported) {
+    voiceOutputEnabled = false;
+    voiceSpeakToggle.disabled = true;
+    voiceSpeakToggle.setAttribute('aria-pressed', 'false');
+    voiceSpeakToggle.textContent = 'Voz no compatible';
+  }
+
+  if (!SpeechRecognition) {
+    voiceListenButton.disabled = true;
+    voiceStatus.textContent = 'Voz no compatible';
+    voiceTranscript.textContent = 'El reconocimiento de voz no está disponible en este navegador. Prueba con un navegador compatible.';
+  } else {
+    voiceRecognition = new SpeechRecognition();
+    voiceRecognition.lang = 'es-ES';
+    voiceRecognition.continuous = false;
+    voiceRecognition.interimResults = false;
+    voiceRecognition.maxAlternatives = 1;
+
+    voiceRecognition.onstart = () => {
+      voiceListenButton.disabled = true;
+      voiceStatus.textContent = 'Escuchando…';
+      voiceTranscript.textContent = 'Di un comando cuando quieras.';
+    };
+    voiceRecognition.onresult = (event) => {
+      const command = event.results[0][0].transcript.trim();
+      voiceTranscript.textContent = `Comando recibido: «${command}»`;
+      handleVoiceCommand(command);
+    };
+    voiceRecognition.onerror = (event) => {
+      const messages = {
+        'not-allowed': 'Permite el acceso al micrófono en el navegador para usar voz.',
+        'service-not-allowed': 'El navegador no permite el servicio de reconocimiento de voz.',
+        'no-speech': 'No se detectó voz. Inténtalo de nuevo.',
+        network: 'No se pudo conectar al servicio de reconocimiento de voz.'
+      };
+      const message = messages[event.error] || `Error de reconocimiento: ${event.error}.`;
+      voiceStatus.textContent = 'Error de voz';
+      voiceTranscript.textContent = message;
+      showToast(message);
+    };
+    voiceRecognition.onend = () => {
+      voiceListenButton.disabled = false;
+      if (voiceStatus.textContent === 'Escuchando…') voiceStatus.textContent = 'Listo';
+    };
+
+    voiceListenButton.addEventListener('click', () => {
+      try {
+        voiceRecognition.start();
+      } catch (error) {
+        voiceStatus.textContent = 'No se pudo iniciar';
+        voiceTranscript.textContent = 'El reconocimiento ya está activo o el navegador no pudo iniciarlo. Inténtalo de nuevo.';
+      }
+    });
+  }
+
+  voiceSpeakToggle.addEventListener('click', () => {
+    voiceOutputEnabled = !voiceOutputEnabled;
+    voiceSpeakToggle.setAttribute('aria-pressed', String(voiceOutputEnabled));
+    voiceSpeakToggle.textContent = voiceOutputEnabled ? 'Voz activada' : 'Voz desactivada';
+    if (!voiceOutputEnabled) window.speechSynthesis?.cancel();
+    voiceStatus.textContent = voiceOutputEnabled ? 'Listo' : 'Voz desactivada';
+  });
+
+  voiceStopButton.addEventListener('click', () => {
+    window.speechSynthesis?.cancel();
+    voiceStatus.textContent = 'Audio detenido';
+    voiceStopButton.disabled = true;
+  });
+}
+
+const welcomeBriefing = renderWelcomeBriefing();
+const playWelcomeBriefing = document.querySelector('#playWelcomeBriefing');
+if (playWelcomeBriefing && !speechOutputSupported) {
+  playWelcomeBriefing.disabled = true;
+  playWelcomeBriefing.textContent = 'Audio no compatible';
+}
+playWelcomeBriefing?.addEventListener('click', () => {
+  if (!welcomeBriefing) return;
+  if (!voiceOutputEnabled) {
+    voiceTranscript.textContent = 'Activa la voz en el control de AEGIS para escuchar el resumen.';
+    return;
+  }
+  speakAssistant(welcomeBriefing.speech);
+});
+document.querySelector('#dismissWelcomeBriefing')?.addEventListener('click', () => {
+  document.querySelector('#welcomeBriefing').hidden = true;
+});
 
 document.querySelector('#exportButton').addEventListener('click', () => {
   downloadReport('diario');
@@ -463,6 +787,35 @@ document.querySelectorAll('.agent-tab').forEach((tab) => {
   });
 });
 
+document.querySelector('#runAegisCycle')?.addEventListener('click', () => {
+  aegisTasks[0].state = 'Completado';
+  aegisTasks[1].state = 'Completado';
+  aegisTasks[2].state = 'Aprobación humana';
+  aegisTasks[3].state = 'Completado';
+  renderAegisTasks();
+  addAegisAudit('AEGIS', 'Ciclo defensivo ejecutado', 'Sin cambios críticos ni despliegues');
+  showToast('Ciclo seguro completado; queda una decisión humana');
+});
+
+document.querySelector('#aegisTaskList')?.addEventListener('click', (event) => {
+  const button = event.target.closest('.aegis-approval-button');
+  if (!button) return;
+
+  const task = aegisTasks.find((entry) => entry.id === button.dataset.taskId);
+  if (!task) return;
+  const approved = window.confirm(`Aprobación humana explícita\n\n¿Autorizar "${task.title}"?\nEsta acción solo registra la aprobación en la demo; no fusiona ni despliega cambios.`);
+  if (!approved) {
+    addAegisAudit('Humano', `Aprobación cancelada: ${task.id}`, 'Estado conservado sin cambios', 'warning');
+    showToast('Aprobación cancelada');
+    return;
+  }
+
+  task.state = 'Aprobado';
+  renderAegisTasks();
+  addAegisAudit('Humano', `Aprobación registrada: ${task.id}`, 'Acción crítica pendiente de autorización técnica');
+  showToast('Aprobación humana registrada en auditoría');
+});
+
 document.addEventListener('click', (event) => {
   const denyButton = event.target.closest('.deny-access');
   if (denyButton) {
@@ -499,4 +852,10 @@ renderAccessAudit();
 renderSecurityEvents();
 renderAccessHistory();
 renderSocAlerts();
+renderAegisAgents();
+renderAegisTasks();
+renderAegisAudit();
+if (welcomeBriefing && speechOutputSupported && voiceOutputEnabled) {
+  setTimeout(() => speakAssistant(welcomeBriefing.speech), 700);
+}
 setInterval(updateLiveMetrics, 3500);
