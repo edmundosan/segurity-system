@@ -195,6 +195,23 @@
       <footer><span>Sentinel Security Platform · v0.1.0</span><span><i class="status-dot"></i> Todos los servicios operativos</span></footer>
     </main>
   </div>
+  <section class="voice-assistant" aria-labelledby="voiceAssistantTitle">
+    <div class="voice-assistant-heading">
+      <div>
+        <span class="voice-assistant-kicker">ASISTENTE DE VOZ</span>
+        <h2 id="voiceAssistantTitle">AEGIS</h2>
+      </div>
+      <span class="voice-status" id="voiceStatus" aria-live="polite">Listo</span>
+    </div>
+    <p class="voice-assistant-description">Pulsa el micrófono para dar un comando. El navegador gestiona el reconocimiento; el micrófono no queda siempre activo.</p>
+    <div class="voice-assistant-controls">
+      <button type="button" class="voice-button" id="voiceListenButton" aria-label="Escuchar un comando de voz">🎙 <span>Hablar</span></button>
+      <button type="button" class="voice-button voice-speak-toggle" id="voiceSpeakToggle" aria-pressed="true">Voz activada</button>
+      <button type="button" class="voice-button voice-stop-button" id="voiceStopButton" disabled>Detener audio</button>
+    </div>
+    <p class="voice-transcript" id="voiceTranscript" aria-live="polite">Comandos: «resumen», «ver alertas», «ver activos», «abrir AEGIS».</p>
+    <small class="voice-privacy">El procesamiento de voz depende del navegador y su proveedor.</small>
+  </section>
   <div class="toast" id="toast" role="status"></div>
   <script src="app.js"></script>
 </body>

@@ -487,6 +487,160 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
+const voiceListenButton = document.querySelector('#voiceListenButton');
+const voiceSpeakToggle = document.querySelector('#voiceSpeakToggle');
+const voiceStopButton = document.querySelector('#voiceStopButton');
+const voiceStatus = document.querySelector('#voiceStatus');
+const voiceTranscript = document.querySelector('#voiceTranscript');
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const speechOutputSupported = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+let voiceRecognition;
+let voiceOutputEnabled = true;
+
+function speakAssistant(message) {
+  if (!voiceOutputEnabled || !speechOutputSupported) return;
+
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(message);
+  utterance.lang = 'es-ES';
+  utterance.onstart = () => {
+    voiceStatus.textContent = 'Hablando';
+    voiceStopButton.disabled = false;
+  };
+  utterance.onend = () => {
+    voiceStatus.textContent = 'Listo';
+    voiceStopButton.disabled = true;
+  };
+  utterance.onerror = () => {
+    voiceStatus.textContent = 'No se pudo reproducir la voz';
+    voiceStopButton.disabled = true;
+  };
+  window.speechSynthesis.speak(utterance);
+}
+
+function handleVoiceCommand(command) {
+  const normalized = command
+    .toLocaleLowerCase('es')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+
+  if (/\b(detener audio|detener voz|silencio|callate)\b/.test(normalized)) {
+    window.speechSynthesis?.cancel();
+    voiceStatus.textContent = 'Audio detenido';
+    voiceStopButton.disabled = true;
+    return;
+  }
+
+  if (/\b(ayuda|comandos)\b/.test(normalized)) {
+    speakAssistant('Puedes decir: resumen, ver alertas, ver activos, ver incidentes o abrir AEGIS.');
+    return;
+  }
+
+  if (/\b(resumen|estado general)\b/.test(normalized)) {
+    document.querySelector('#overview').scrollIntoView({ behavior: 'smooth' });
+    speakAssistant('Resumen de demostración: postura de seguridad 87 sobre 100, 142 de 148 dispositivos protegidos, 7 alertas abiertas y tiempo medio de respuesta de 18 minutos.');
+    return;
+  }
+
+  if (/\b(alertas|amenazas)\b/.test(normalized)) {
+    document.querySelector('#alerts').scrollIntoView({ behavior: 'smooth' });
+    speakAssistant('Hay 7 alertas abiertas en los datos de demostración. La sección de amenazas muestra 2 eventos críticos y 5 altos.');
+    return;
+  }
+
+  if (/\b(activos|dispositivos)\b/.test(normalized)) {
+    document.querySelector('#assets').scrollIntoView({ behavior: 'smooth' });
+    speakAssistant('Abriendo activos y cumplimiento. Los valores visibles son datos de demostración.');
+    return;
+  }
+
+  if (/\b(incidentes|incidente)\b/.test(normalized)) {
+    document.querySelector('#threats').scrollIntoView({ behavior: 'smooth' });
+    speakAssistant('Abriendo los incidentes recientes de la demostración.');
+    return;
+  }
+
+  if (/\b(aegis|orquestacion|agentes)\b/.test(normalized)) {
+    document.querySelector('#aegisOrchestration').scrollIntoView({ behavior: 'smooth' });
+    speakAssistant('Abriendo la orquestación AEGIS. Las acciones de esta vista son demostrativas y no ejecutan cambios externos.');
+    return;
+  }
+
+  speakAssistant('No reconocí ese comando. Di ayuda para escuchar los comandos disponibles.');
+}
+
+if (voiceListenButton && voiceStatus && voiceTranscript && voiceSpeakToggle && voiceStopButton) {
+  if (!speechOutputSupported) {
+    voiceOutputEnabled = false;
+    voiceSpeakToggle.disabled = true;
+    voiceSpeakToggle.setAttribute('aria-pressed', 'false');
+    voiceSpeakToggle.textContent = 'Voz no compatible';
+  }
+
+  if (!SpeechRecognition) {
+    voiceListenButton.disabled = true;
+    voiceStatus.textContent = 'Voz no compatible';
+    voiceTranscript.textContent = 'El reconocimiento de voz no está disponible en este navegador. Prueba con un navegador compatible.';
+  } else {
+    voiceRecognition = new SpeechRecognition();
+    voiceRecognition.lang = 'es-ES';
+    voiceRecognition.continuous = false;
+    voiceRecognition.interimResults = false;
+    voiceRecognition.maxAlternatives = 1;
+
+    voiceRecognition.onstart = () => {
+      voiceListenButton.disabled = true;
+      voiceStatus.textContent = 'Escuchando…';
+      voiceTranscript.textContent = 'Di un comando cuando quieras.';
+    };
+    voiceRecognition.onresult = (event) => {
+      const command = event.results[0][0].transcript.trim();
+      voiceTranscript.textContent = `Comando recibido: «${command}»`;
+      handleVoiceCommand(command);
+    };
+    voiceRecognition.onerror = (event) => {
+      const messages = {
+        'not-allowed': 'Permite el acceso al micrófono en el navegador para usar voz.',
+        'service-not-allowed': 'El navegador no permite el servicio de reconocimiento de voz.',
+        'no-speech': 'No se detectó voz. Inténtalo de nuevo.',
+        network: 'No se pudo conectar al servicio de reconocimiento de voz.'
+      };
+      const message = messages[event.error] || `Error de reconocimiento: ${event.error}.`;
+      voiceStatus.textContent = 'Error de voz';
+      voiceTranscript.textContent = message;
+      showToast(message);
+    };
+    voiceRecognition.onend = () => {
+      voiceListenButton.disabled = false;
+      if (voiceStatus.textContent === 'Escuchando…') voiceStatus.textContent = 'Listo';
+    };
+
+    voiceListenButton.addEventListener('click', () => {
+      try {
+        voiceRecognition.start();
+      } catch (error) {
+        voiceStatus.textContent = 'No se pudo iniciar';
+        voiceTranscript.textContent = 'El reconocimiento ya está activo o el navegador no pudo iniciarlo. Inténtalo de nuevo.';
+      }
+    });
+  }
+
+  voiceSpeakToggle.addEventListener('click', () => {
+    voiceOutputEnabled = !voiceOutputEnabled;
+    voiceSpeakToggle.setAttribute('aria-pressed', String(voiceOutputEnabled));
+    voiceSpeakToggle.textContent = voiceOutputEnabled ? 'Voz activada' : 'Voz desactivada';
+    if (!voiceOutputEnabled) window.speechSynthesis?.cancel();
+    voiceStatus.textContent = voiceOutputEnabled ? 'Listo' : 'Voz desactivada';
+  });
+
+  voiceStopButton.addEventListener('click', () => {
+    window.speechSynthesis?.cancel();
+    voiceStatus.textContent = 'Audio detenido';
+    voiceStopButton.disabled = true;
+  });
+}
+
 document.querySelector('#exportButton').addEventListener('click', () => {
   downloadReport('diario');
 });
